@@ -1964,6 +1964,11 @@ class UtilsTest extends TestCase
                 ['Foo-Bar' => 'hello', 123 => '', 'Foo-BAR' => 'hello123', 'foobar' => 'baz'],
                 ['foobar' => 'baz'],
             ],
+            [
+                ['10'],
+                [10 => 'hello', '1e1' => 'hello123', '010' => 'baz'],
+                ['1e1' => 'hello123', '010' => 'baz'],
+            ],
         ];
     }
 

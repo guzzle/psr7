@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fix userinfo redaction for scheme-less URI references
 - Fix `UriRedactor` keeping query text of unparseable URIs
+- Fix `Utils::caselessRemove()` removing keys that are only numerically equal
 
 ## 3.6.0 - 2026-11-21
 
