@@ -229,6 +229,123 @@ class CachingStreamTest extends TestCase
         }
     }
 
+    /**
+     * @dataProvider timeoutReadProvider
+     */
+    public function testReadReturnsCachedBytesBeforeRemoteTimeout(string $mode): void
+    {
+        [$stream, $remote, $state, $failure] = $this->createStreamWithReadTimeout($mode);
+
+        try {
+            self::assertSame('abc', $stream->read(3));
+            $stream->seek(1);
+            $state->timedOut = true;
+
+            self::assertSame('bc', $stream->read(5));
+            self::assertSame(3, $stream->tell());
+            self::assertSame(3, $remote->tell());
+
+            try {
+                $stream->read(1);
+                self::fail('Expected timeout exception');
+            } catch (Psr7\Exception\TimeoutException $e) {
+                if ($mode === 'direct') {
+                    self::assertSame($failure, $e);
+                } elseif ($mode === 'runtime') {
+                    self::assertSame($failure, $e->getPrevious());
+                } else {
+                    self::assertNull($e->getPrevious());
+                }
+            }
+
+            $state->timedOut = false;
+            self::assertSame('def', $stream->read(3));
+            $stream->rewind();
+            self::assertSame('abcdef', $stream->getContents());
+        } finally {
+            $stream->close();
+        }
+    }
+
+    public static function timeoutReadProvider(): array
+    {
+        return [
+            'empty timed-out read' => ['empty'],
+            'runtime exception with timeout metadata' => ['runtime'],
+            'explicit timeout exception' => ['direct'],
+        ];
+    }
+
+    public function testReadKeepsPendingSkippedBytesAfterReturningCachedBytesOnTimeout(): void
+    {
+        [$stream, $remote, $state] = $this->createStreamWithReadTimeout();
+
+        try {
+            self::assertSame(2, $stream->write('XY'));
+            $stream->rewind();
+            $state->timedOut = true;
+
+            self::assertSame('XY', $stream->read(4));
+            self::assertSame(2, $stream->tell());
+            self::assertSame(0, $remote->tell());
+
+            $state->timedOut = false;
+            self::assertSame('cdef', $stream->read(4));
+            $stream->rewind();
+            self::assertSame('XYcdef', $stream->getContents());
+        } finally {
+            $stream->close();
+        }
+    }
+
+    public function testCopyToStreamRetainsCachedBytesBeforeTimeout(): void
+    {
+        [$stream, $remote, $state] = $this->createStreamWithReadTimeout();
+        $destination = Psr7\Utils::streamFor('');
+
+        try {
+            self::assertSame('abc', $stream->read(3));
+            $stream->seek(1);
+            $state->timedOut = true;
+
+            try {
+                Psr7\Utils::copyToStream($stream, $destination);
+                self::fail('Expected timeout exception');
+            } catch (Psr7\Exception\TimeoutException $e) {
+                self::assertSame('Unable to read from stream: timed out', $e->getMessage());
+            }
+
+            self::assertSame('bc', (string) $destination);
+
+            $state->timedOut = false;
+            self::assertSame(3, Psr7\Utils::copyToStream($stream, $destination));
+            self::assertSame('bcdef', (string) $destination);
+        } finally {
+            $stream->close();
+            $destination->close();
+        }
+    }
+
+    public function testCachedBytesDoNotHideOtherRemoteReadFailures(): void
+    {
+        [$stream, $remote, $state, $failure] = $this->createStreamWithReadTimeout('runtime', false);
+
+        try {
+            self::assertSame('abc', $stream->read(3));
+            $stream->seek(1);
+            $state->timedOut = true;
+
+            try {
+                $stream->read(5);
+                self::fail('Expected read exception');
+            } catch (\RuntimeException $e) {
+                self::assertSame($failure, $e);
+            }
+        } finally {
+            $stream->close();
+        }
+    }
+
     public function testReadThrowsWhenCacheTargetDoesNotPersistEntireWrite(): void
     {
         $remote = Psr7\Utils::streamFor('ABCDEFGHIJ');
@@ -622,5 +739,35 @@ class CachingStreamTest extends TestCase
 
         self::assertSame(2, $cached->tell());
         self::assertSame('sting', $cached->read(5));
+    }
+
+    /**
+     * @return array{CachingStream, Stream, \stdClass, \RuntimeException}
+     */
+    private function createStreamWithReadTimeout(string $mode = 'empty', bool $reportsTimeout = true): array
+    {
+        $remote = Psr7\Utils::streamFor('abcdef');
+        $state = (object) ['timedOut' => false];
+        $failure = $mode === 'direct'
+            ? new Psr7\Exception\TimeoutException('source timeout')
+            : new \RuntimeException('source read failed');
+        $source = Psr7\FnStream::decorate($remote, [
+            'read' => function (int $length) use ($remote, $state, $mode, $failure): string {
+                if ($state->timedOut) {
+                    if ($mode === 'empty') {
+                        return '';
+                    }
+
+                    throw $failure;
+                }
+
+                return $remote->read($length);
+            },
+            'getMetadata' => function (?string $key = null) use ($remote, $state, $reportsTimeout) {
+                return $key === 'timed_out' ? $state->timedOut && $reportsTimeout : $remote->getMetadata($key);
+            },
+        ]);
+
+        return [new CachingStream($source), $remote, $state, $failure];
     }
 }

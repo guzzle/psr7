@@ -126,6 +126,9 @@ from a redirect). Data that is read from the remote stream will be buffered in
 a PHP temp stream so that previously read bytes are cached first in memory,
 then on disk.
 
+A timeout after some cached bytes were read returns those bytes. The next
+read tries the remote stream again.
+
 ```php
 use GuzzleHttp\Psr7;
 
