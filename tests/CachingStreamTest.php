@@ -74,6 +74,21 @@ class CachingStreamTest extends TestCase
         self::assertSame(26, $cached->getSize());
     }
 
+    public function testCanSeekToEndOfSocketWithSeekEnd(): void
+    {
+        $domain = \PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        [$handle, $peer] = stream_socket_pair($domain, STREAM_SOCK_STREAM, 0);
+        fwrite($peer, 'testing');
+        fclose($peer);
+        $cached = new CachingStream(new Stream($handle));
+        self::assertNull($cached->getSize());
+        $cached->seek(0, SEEK_END);
+        self::assertSame(7, $cached->tell());
+        $cached->seek(-1, SEEK_END);
+        self::assertSame('g', $cached->read(1));
+        $cached->close();
+    }
+
     public function testCanUseSeekEndWithUnknownSize(): void
     {
         $baseStream = Psr7\Utils::streamFor('testing');
