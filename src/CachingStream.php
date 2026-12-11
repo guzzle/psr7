@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GuzzleHttp\Psr7;
 
+use GuzzleHttp\Psr7\Exception\TimeoutException;
 use Psr\Http\Message\StreamInterface;
 
 /**
@@ -118,6 +119,10 @@ final class CachingStream implements StreamInterface
         }
     }
 
+    /**
+     * A timeout after some cached bytes were read returns those bytes, and the
+     * next read waits on the remote stream again.
+     */
     public function read(int $length): string
     {
         if ($length < 0) {
@@ -134,11 +139,19 @@ final class CachingStream implements StreamInterface
             // been filled from the remote stream, then we must skip bytes on
             // the remote stream to emulate overwriting bytes from that
             // position. This mimics the behavior of other PHP stream wrappers.
-            $remoteData = StreamTimeout::read(
-                $this->remoteStream,
-                Integers::add($remaining, $this->skipReadBytes),
-                'Unable to read from stream: timed out'
-            );
+            try {
+                $remoteData = StreamTimeout::read(
+                    $this->remoteStream,
+                    Integers::add($remaining, $this->skipReadBytes),
+                    'Unable to read from stream: timed out'
+                );
+            } catch (TimeoutException $e) {
+                if ($data === '') {
+                    throw $e;
+                }
+
+                return $data;
+            }
 
             if ($this->skipReadBytes) {
                 $len = strlen($remoteData);
