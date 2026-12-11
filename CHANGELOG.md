@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fix `CachingStream` discarding bytes read before a timeout
 - Fix `CachingStream` returning no data when a read only covers overwritten bytes
-- Fix `CachingStream` throwing a `TypeError` on PHP 7 when the remote stream returns fewer bytes than were overwritten
+- Fix `CachingStream` throwing a `TypeError` on PHP 7 when skipping overwritten bytes
 
 ## 3.6.1 - 2026-12-06
 
