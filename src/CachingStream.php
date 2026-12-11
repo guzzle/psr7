@@ -103,11 +103,10 @@ final class CachingStream implements StreamInterface
             // of bytes requested, or we reach the end of the file.
             while ($diff > 0 && !$this->remoteStream->eof()) {
                 $previousSize = $this->stream->getSize();
-                $previousSkipReadBytes = $this->skipReadBytes;
                 $data = $this->read($diff);
                 $currentSize = $this->stream->getSize();
 
-                if ($data === '' && $currentSize === $previousSize && $this->skipReadBytes === $previousSkipReadBytes) {
+                if ($data === '' && $currentSize === $previousSize) {
                     break;
                 }
 
@@ -139,25 +138,29 @@ final class CachingStream implements StreamInterface
             // been filled from the remote stream, then we must skip bytes on
             // the remote stream to emulate overwriting bytes from that
             // position. This mimics the behavior of other PHP stream wrappers.
-            try {
-                $remoteData = StreamTimeout::read(
-                    $this->remoteStream,
-                    Integers::add($remaining, $this->skipReadBytes),
-                    'Unable to read from stream: timed out'
-                );
-            } catch (TimeoutException $e) {
-                if ($data === '') {
-                    throw $e;
+            // An empty result for skipped bytes alone would stop callers early.
+            do {
+                try {
+                    $remoteData = StreamTimeout::read(
+                        $this->remoteStream,
+                        Integers::add($remaining, $this->skipReadBytes),
+                        'Unable to read from stream: timed out'
+                    );
+                } catch (TimeoutException $e) {
+                    if ($data === '') {
+                        throw $e;
+                    }
+
+                    return $data;
                 }
 
-                return $data;
-            }
-
-            if ($this->skipReadBytes) {
                 $len = strlen($remoteData);
-                $remoteData = substr($remoteData, $this->skipReadBytes);
-                $this->skipReadBytes = max(0, $this->skipReadBytes - $len);
-            }
+
+                if ($this->skipReadBytes) {
+                    $remoteData = substr($remoteData, min($len, $this->skipReadBytes));
+                    $this->skipReadBytes = max(0, $this->skipReadBytes - $len);
+                }
+            } while ($data === '' && $remoteData === '' && $len > 0);
 
             $data .= $remoteData;
 
