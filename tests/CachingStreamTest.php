@@ -153,6 +153,32 @@ class CachingStreamTest extends TestCase
         $stream->read(10);
     }
 
+    public function testReadContinuesWhenRemoteReadOnlySatisfiesSkippedBytes(): void
+    {
+        $chunks = ['a', 'b', 'cd', 'ef'];
+        $remote = new Psr7\FnStream([
+            'read' => function () use (&$chunks): string {
+                return $chunks === [] ? '' : array_shift($chunks);
+            },
+            'eof' => function () use (&$chunks): bool {
+                return $chunks === [];
+            },
+            'tell' => function (): int {
+                return 0;
+            },
+            'close' => function (): void {
+            },
+        ]);
+        $stream = new CachingStream($remote);
+
+        self::assertSame(3, $stream->write('XYZ'));
+        self::assertSame('d', $stream->read(3));
+        self::assertSame('ef', $stream->getContents());
+        $stream->seek(0);
+        self::assertSame('XYZdef', $stream->read(6));
+        $stream->close();
+    }
+
     public function testSeekStopsWhenRemoteReadMakesNoProgress(): void
     {
         $reads = 0;
@@ -180,9 +206,9 @@ class CachingStreamTest extends TestCase
         $stream->close();
     }
 
-    public function testSeekContinuesWhenRemoteReadOnlySatisfiesSkippedBytes(): void
+    public function testSeekStopsWhenRemoteStallsAfterSkippedBytes(): void
     {
-        $chunks = ['ab', 'cd'];
+        $chunks = ['ab', '', 'cd'];
         $remote = new Psr7\FnStream([
             'read' => function () use (&$chunks): string {
                 return $chunks === [] ? '' : array_shift($chunks);
@@ -203,7 +229,9 @@ class CachingStreamTest extends TestCase
 
         self::assertSame(2, $stream->write('XX'));
         $stream->seek(4);
+        self::assertSame(2, $stream->tell());
 
+        $stream->seek(4);
         self::assertSame(4, $stream->tell());
         $stream->seek(0);
         self::assertSame('XXcd', $stream->read(4));
@@ -233,6 +261,13 @@ class CachingStreamTest extends TestCase
         $this->body->write('A');
         $this->body->seek(0);
         self::assertSame('AYZting', (string) $this->body);
+    }
+
+    public function testWritePastEndOfRemoteStreamSkipsAllRemoteBytes(): void
+    {
+        $this->body->write('overwritten');
+        $this->body->seek(0);
+        self::assertSame('overwritten', (string) $this->body);
     }
 
     public function testDetachReturnsCompleteResourceWithoutPriorRead(): void
