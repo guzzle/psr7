@@ -76,7 +76,8 @@ class CachingStreamTest extends TestCase
 
     public function testCanSeekToEndOfSocketWithSeekEnd(): void
     {
-        [$handle, $peer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        $domain = \PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        [$handle, $peer] = stream_socket_pair($domain, STREAM_SOCK_STREAM, 0);
         fwrite($peer, 'testing');
         fclose($peer);
         $cached = new CachingStream(new Stream($handle));

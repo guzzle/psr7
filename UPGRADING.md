@@ -84,16 +84,18 @@ of the compressed source.
 
 `Stream::getSize()` now returns `null` when the stream wraps a pipe or a socket,
 such as a resource from `popen()`, `proc_open()`, `stream_socket_client()`, or
-`php://stdin` when input is piped. The size of such a stream is not known until
-it has been read to its end. In 3.x, `getSize()` returned whatever `fstat()`
-reported: `0` on Linux, and usually the number of bytes waiting to be read on
-macOS.
+`php://stdin` when input is piped. The total size of such a stream is not known,
+even once it has been read to its end. In 3.x, `getSize()` returned whatever
+`fstat()` reported: `0` on Linux, and usually the number of bytes waiting to be
+read on macOS.
 
 Decorators that derive their size from such a stream, such as `CachingStream`,
 `LimitStream`, `AppendStream`, and `MultipartStream`, now return `null` too.
 Code that frames a message from the size of its body, such as an HTTP client
 choosing between `Content-Length` and `Transfer-Encoding: chunked`, now sees a
-body of unknown size where it saw an empty or truncated one.
+body of unknown size where it saw an empty or truncated one. Seeking a
+`CachingStream` relative to the end of such a stream now reads it to its end,
+which blocks until the writer closes it.
 
 If you know the size, pass it when you create the stream.
 

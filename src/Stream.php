@@ -139,6 +139,11 @@ class Stream implements StreamInterface
             return null;
         }
 
+        // Windows gives a socket an empty stat.
+        if ($stats['mode'] === 0 && str_contains(stream_get_meta_data($this->stream)['stream_type'], 'socket')) {
+            return null;
+        }
+
         $this->size = Integers::assertEngineInteger($stats['size'], 'Stream size');
 
         return $this->size;

@@ -151,14 +151,15 @@ class StreamTest extends TestCase
 
     public function testSizeOfSocketIsUnknown(): void
     {
-        [$handle, $peer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        $domain = \PHP_OS_FAMILY === 'Windows' ? STREAM_PF_INET : STREAM_PF_UNIX;
+        [$handle, $peer] = stream_socket_pair($domain, STREAM_SOCK_STREAM, 0);
         fwrite($peer, 'foo');
         $stream = new Stream($handle);
         self::assertNull($stream->getSize());
-        self::assertSame('foo', $stream->read(3));
+        fclose($peer);
+        self::assertSame('foo', $stream->getContents());
         self::assertNull($stream->getSize());
         $stream->close();
-        fclose($peer);
     }
 
     public function testProvidesStreamPosition(): void
