@@ -103,11 +103,10 @@ final class CachingStream implements StreamInterface
             // of bytes requested, or we reach the end of the file.
             while ($diff > 0 && !$this->remoteStream->eof()) {
                 $previousSize = $this->stream->getSize();
-                $previousSkipReadBytes = $this->skipReadBytes;
                 $data = $this->read($diff);
                 $currentSize = $this->stream->getSize();
 
-                if ($data === '' && $currentSize === $previousSize && $this->skipReadBytes === $previousSkipReadBytes) {
+                if ($data === '' && $currentSize === $previousSize) {
                     break;
                 }
 
@@ -140,8 +139,7 @@ final class CachingStream implements StreamInterface
             // been filled from the remote stream, then we must skip bytes on
             // the remote stream to emulate overwriting bytes from that
             // position. This mimics the behavior of other PHP stream wrappers.
-            // A read of only skipped bytes is progress and not the end of the
-            // stream, so keep reading rather than return nothing.
+            // An empty result for skipped bytes alone would stop callers early.
             do {
                 $remoteData = $this->remoteStream->read(
                     $remaining + $this->skipReadBytes

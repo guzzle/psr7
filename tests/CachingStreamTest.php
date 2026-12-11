@@ -155,7 +155,7 @@ class CachingStreamTest extends TestCase
 
     public function testReadContinuesWhenRemoteReadOnlySatisfiesSkippedBytes(): void
     {
-        $chunks = ['ab', 'cd', 'ef'];
+        $chunks = ['a', 'b', 'cd', 'ef'];
         $remote = new Psr7\FnStream([
             'read' => function () use (&$chunks): string {
                 return $chunks === [] ? '' : array_shift($chunks);
@@ -206,9 +206,9 @@ class CachingStreamTest extends TestCase
         $stream->close();
     }
 
-    public function testSeekContinuesWhenRemoteReadOnlySatisfiesSkippedBytes(): void
+    public function testSeekStopsWhenRemoteStallsAfterSkippedBytes(): void
     {
-        $chunks = ['ab', 'cd'];
+        $chunks = ['ab', '', 'cd'];
         $remote = new Psr7\FnStream([
             'read' => function () use (&$chunks): string {
                 return $chunks === [] ? '' : array_shift($chunks);
@@ -229,7 +229,9 @@ class CachingStreamTest extends TestCase
 
         self::assertSame(2, $stream->write('XX'));
         $stream->seek(4);
+        self::assertSame(2, $stream->tell());
 
+        $stream->seek(4);
         self::assertSame(4, $stream->tell());
         $stream->seek(0);
         self::assertSame('XXcd', $stream->read(4));
