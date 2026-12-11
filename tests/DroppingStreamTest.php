@@ -6,6 +6,7 @@ namespace GuzzleHttp\Tests\Psr7;
 
 use GuzzleHttp\Psr7\BufferStream;
 use GuzzleHttp\Psr7\DroppingStream;
+use GuzzleHttp\Psr7\FnStream;
 use PHPUnit\Framework\TestCase;
 
 class DroppingStreamTest extends TestCase
@@ -34,6 +35,23 @@ class DroppingStreamTest extends TestCase
         self::assertSame(0, $drop->getSize());
         $drop->write('hello');
         self::assertSame(0, $drop->write('test'));
+    }
+
+    public function testWriteThrowsWhenSizeIsUnknown(): void
+    {
+        $stream = new BufferStream();
+        $drop = new DroppingStream(FnStream::decorate($stream, [
+            'getSize' => static fn (): ?int => null,
+        ]), 5);
+
+        try {
+            $drop->write('hello');
+            self::fail('Expected write to fail');
+        } catch (\RuntimeException $e) {
+            self::assertSame('Cannot write to a DroppingStream over a stream of unknown size', $e->getMessage());
+        }
+
+        self::assertSame('', (string) $stream);
     }
 
     public function testReadRejectsNegativeLength(): void
