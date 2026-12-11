@@ -229,6 +229,44 @@ class CachingStreamTest extends TestCase
         }
     }
 
+    public function testReadReturnsCachedBytesReadBeforeRemoteStreamTimesOut(): void
+    {
+        $reads = ['abc', '', '', 'def'];
+        $timedOut = false;
+        $remote = new Psr7\FnStream([
+            'read' => function () use (&$reads, &$timedOut): string {
+                $data = array_shift($reads);
+                $timedOut = $data === '';
+
+                return $data;
+            },
+            'getMetadata' => function (?string $key = null) use (&$timedOut) {
+                return $key === 'timed_out' ? $timedOut : null;
+            },
+            'eof' => function () use (&$reads): bool {
+                return $reads === [];
+            },
+        ]);
+        $stream = new CachingStream($remote);
+
+        self::assertSame('abc', $stream->read(3));
+        $stream->seek(1);
+
+        self::assertSame('bc', $stream->read(5));
+        self::assertSame(3, $stream->tell());
+
+        try {
+            $stream->read(5);
+            self::fail('Expected timeout exception');
+        } catch (Psr7\Exception\TimeoutException $e) {
+            self::assertSame('Unable to read from stream: timed out', $e->getMessage());
+        }
+
+        self::assertSame('def', $stream->read(5));
+        self::assertSame(6, $stream->tell());
+        self::assertTrue($stream->eof());
+    }
+
     public function testReadThrowsWhenCacheTargetDoesNotPersistEntireWrite(): void
     {
         $remote = Psr7\Utils::streamFor('ABCDEFGHIJ');
@@ -243,6 +281,32 @@ class CachingStreamTest extends TestCase
         $this->expectExceptionMessage('Unable to cache the entire read from the remote stream');
 
         $stream->read(10);
+    }
+
+    public function testReadContinuesWhenRemoteReadOnlySatisfiesSkippedBytes(): void
+    {
+        $chunks = ['a', 'b', 'cd', 'ef'];
+        $remote = new Psr7\FnStream([
+            'read' => function () use (&$chunks): string {
+                return $chunks === [] ? '' : array_shift($chunks);
+            },
+            'eof' => function () use (&$chunks): bool {
+                return $chunks === [];
+            },
+            'tell' => function (): int {
+                return 0;
+            },
+            'close' => function (): void {
+            },
+        ]);
+        $stream = new CachingStream($remote);
+
+        self::assertSame(3, $stream->write('XYZ'));
+        self::assertSame('d', $stream->read(3));
+        self::assertSame('ef', $stream->getContents());
+        $stream->seek(0);
+        self::assertSame('XYZdef', $stream->read(6));
+        $stream->close();
     }
 
     public function testSeekStopsWhenRemoteReadMakesNoProgress(): void
@@ -272,9 +336,9 @@ class CachingStreamTest extends TestCase
         $stream->close();
     }
 
-    public function testSeekContinuesWhenRemoteReadOnlySatisfiesSkippedBytes(): void
+    public function testSeekStopsWhenRemoteStallsAfterSkippedBytes(): void
     {
-        $chunks = ['ab', 'cd'];
+        $chunks = ['ab', '', 'cd'];
         $remote = new Psr7\FnStream([
             'read' => function () use (&$chunks): string {
                 return $chunks === [] ? '' : array_shift($chunks);
@@ -295,7 +359,9 @@ class CachingStreamTest extends TestCase
 
         self::assertSame(2, $stream->write('XX'));
         $stream->seek(4);
+        self::assertSame(2, $stream->tell());
 
+        $stream->seek(4);
         self::assertSame(4, $stream->tell());
         $stream->seek(0);
         self::assertSame('XXcd', $stream->read(4));
@@ -325,6 +391,13 @@ class CachingStreamTest extends TestCase
         $this->body->write('A');
         $this->body->seek(0);
         self::assertSame('AYZting', (string) $this->body);
+    }
+
+    public function testWritePastEndOfRemoteStreamSkipsAllRemoteBytes(): void
+    {
+        $this->body->write('overwritten');
+        $this->body->seek(0);
+        self::assertSame('overwritten', (string) $this->body);
     }
 
     public function testDetachReturnsCompleteResourceWithoutPriorRead(): void
