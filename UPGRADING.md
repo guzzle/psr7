@@ -80,6 +80,27 @@ This applies wherever a string is parsed as a URI, such as `Utils::uriFor()`,
 data is not known until the source has been read. In 3.x, it returned the size
 of the compressed source.
 
+#### Stream Size of Pipes and Sockets
+
+`Stream::getSize()` now returns `null` when the stream wraps a pipe or a socket,
+such as a resource from `popen()`, `proc_open()`, `stream_socket_client()`, or
+`php://stdin` when input is piped. The size of such a stream is not known until
+it has been read to its end. In 3.x, `getSize()` returned whatever `fstat()`
+reported: `0` on Linux, and usually the number of bytes waiting to be read on
+macOS.
+
+Decorators that derive their size from such a stream, such as `CachingStream`,
+`LimitStream`, `AppendStream`, and `MultipartStream`, now return `null` too.
+Code that frames a message from the size of its body, such as an HTTP client
+choosing between `Content-Length` and `Transfer-Encoding: chunked`, now sees a
+body of unknown size where it saw an empty or truncated one.
+
+If you know the size, pass it when you create the stream.
+
+```php
+$stream = Utils::streamFor($resource, ['size' => $size]);
+```
+
 #### Removed Utils Redaction Methods
 
 The deprecated `Utils::redactUserInfo()`, `Utils::redactUserInfoInString()`,

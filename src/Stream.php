@@ -14,6 +14,10 @@ class Stream implements StreamInterface
 {
     use NonSerializableStreamTrait;
 
+    private const S_IFMT = 0170000;
+    private const S_IFSOCK = 0140000;
+    private const S_IFIFO = 0010000;
+
     /** @var resource */
     private $stream;
     private ?int $size = null;
@@ -126,6 +130,12 @@ class Stream implements StreamInterface
 
         $stats = fstat($this->stream);
         if ($stats === false) {
+            return null;
+        }
+
+        // A pipe or socket reports the bytes it has buffered, if anything.
+        $type = $stats['mode'] & self::S_IFMT;
+        if ($type === self::S_IFIFO || $type === self::S_IFSOCK) {
             return null;
         }
 

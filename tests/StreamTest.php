@@ -139,6 +139,28 @@ class StreamTest extends TestCase
         $stream->close();
     }
 
+    public function testSizeOfPipeIsUnknown(): void
+    {
+        $handle = popen('echo foo', 'r');
+        $stream = new Stream($handle);
+        self::assertNull($stream->getSize());
+        self::assertSame('foo', rtrim($stream->getContents(), "\r\n"));
+        self::assertNull($stream->getSize());
+        $stream->close();
+    }
+
+    public function testSizeOfSocketIsUnknown(): void
+    {
+        [$handle, $peer] = stream_socket_pair(STREAM_PF_UNIX, STREAM_SOCK_STREAM, STREAM_IPPROTO_IP);
+        fwrite($peer, 'foo');
+        $stream = new Stream($handle);
+        self::assertNull($stream->getSize());
+        self::assertSame('foo', $stream->read(3));
+        self::assertNull($stream->getSize());
+        $stream->close();
+        fclose($peer);
+    }
+
     public function testProvidesStreamPosition(): void
     {
         $handle = fopen('php://temp', 'w+');
