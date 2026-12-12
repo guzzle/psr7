@@ -84,6 +84,10 @@ bytes.
 
 Reads from multiple streams, one after the other.
 
+When a stream returns an empty string without timing out and another stream
+follows it, the read moves on to that stream, even if the first is not at EOF.
+For a source that is still being written, use a blocking stream.
+
 ```php
 use GuzzleHttp\Psr7;
 
