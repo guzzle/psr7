@@ -9,6 +9,9 @@ use Psr\Http\Message\StreamInterface;
 /**
  * Stream decorator that begins dropping data once the size of the underlying
  * stream becomes too full.
+ *
+ * Writing throws a `\RuntimeException` when the underlying stream cannot report
+ * its size, such as a pipe or a socket, because the limit cannot be enforced.
  */
 final class DroppingStream implements StreamInterface
 {
@@ -31,7 +34,13 @@ final class DroppingStream implements StreamInterface
 
     public function write(string $string): int
     {
-        $diff = $this->maxLength - $this->stream->getSize();
+        $size = $this->stream->getSize();
+
+        if ($size === null) {
+            throw new \RuntimeException('Cannot write to a DroppingStream over a stream of unknown size');
+        }
+
+        $diff = $this->maxLength - $size;
 
         // Begin returning 0 when the underlying stream is too large.
         if ($diff <= 0) {

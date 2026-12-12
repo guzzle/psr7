@@ -103,6 +103,14 @@ If you know the size, pass it when you create the stream.
 $stream = Utils::streamFor($resource, ['size' => $size]);
 ```
 
+#### DroppingStream Over Streams of Unknown Size
+
+`DroppingStream::write()` now throws a `RuntimeException` when the underlying
+stream reports an unknown size, such as a pipe, a socket, or a `CachingStream`
+over either. `DroppingStream` compares its limit with the size the underlying
+stream reports, so the limit cannot be enforced for such a stream. In 3.x, an
+unknown size was treated as `0`, so the limit applied to each write separately.
+
 #### Removed Utils Redaction Methods
 
 The deprecated `Utils::redactUserInfo()`, `Utils::redactUserInfoInString()`,

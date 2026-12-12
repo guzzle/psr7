@@ -156,6 +156,9 @@ targets.
 Stream decorator that begins dropping data once the size of the underlying
 stream becomes too full.
 
+Writing throws a `\RuntimeException` when the underlying stream cannot report
+its size, such as a pipe or a socket, because the limit cannot be enforced.
+
 ```php
 use GuzzleHttp\Psr7;
 
