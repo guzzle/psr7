@@ -180,6 +180,11 @@ final class AppendStream implements StreamInterface
      *
      * A timeout after some bytes were read returns those bytes, and the next
      * read waits on the same stream again.
+     *
+     * When a stream returns an empty string without timing out and another
+     * stream follows it, the read moves on to that stream, even if the first is
+     * not at EOF. For a source that is still being written, use a blocking
+     * stream.
      */
     public function read(int $length): string
     {
