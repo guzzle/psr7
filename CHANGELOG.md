@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dropped support for PHP 7
 - Removed `Utils::redact` methods in favor of `UriRedactor`
 
-## 3.6.2 - Upcoming
+## 3.6.2 - 2026-12-15
 
 ### Fixed
 
