@@ -51,6 +51,7 @@ class ServerRequest extends Request implements ServerRequestInterface
      */
     public function __construct(
         string $method,
+        #[\SensitiveParameter]
         $uri,
         array $headers = [],
         $body = null,

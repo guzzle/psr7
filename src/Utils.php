@@ -896,8 +896,10 @@ final class Utils
      *
      * @throws \InvalidArgumentException
      */
-    public static function uriFor($uri): UriInterface
-    {
+    public static function uriFor(
+        #[\SensitiveParameter]
+        $uri
+    ): UriInterface {
         if ($uri instanceof UriInterface) {
             return $uri;
         }
