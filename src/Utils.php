@@ -800,18 +800,24 @@ final class Utils
             try {
                 return fopen($filename, $mode);
             } catch (\Throwable $e) {
-                $ex = new \RuntimeException(sprintf('Unable to open %s using mode %s: %s', DiagnosticValue::escape($filename), DiagnosticValue::escape($mode), $e->getMessage()), 0, $e);
+                $ex = $e;
             }
 
             return false;
         });
 
-        if ($ex === null && $scope->getError() !== null) {
-            $ex = new \RuntimeException(sprintf('Unable to open %s using mode %s: %s', DiagnosticValue::escape($filename), DiagnosticValue::escape($mode), DiagnosticValue::escape($scope->getError())));
+        $error = null;
+
+        if ($ex !== null) {
+            $error = UriRedactor::redactUserInfoInFilename($ex->getMessage(), $filename);
+        } elseif ($scope->getError() !== null) {
+            $error = DiagnosticValue::escape(UriRedactor::redactUserInfoInFilename($scope->getError(), $filename));
         }
 
-        if ($ex) {
-            throw $ex;
+        if ($error !== null) {
+            $redacted = UriRedactor::redactUserInfoInFilename($filename, $filename);
+
+            throw new \RuntimeException(sprintf('Unable to open %s using mode %s: %s', DiagnosticValue::escape($redacted), DiagnosticValue::escape($mode), $error), 0, $ex);
         }
 
         /** @var resource $handle */

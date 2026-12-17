@@ -254,6 +254,30 @@ class UploadedFileTest extends TestCase
         }
     }
 
+    public function testMoveToRedactsUserInfoInException(): void
+    {
+        $wrapper = new class {
+            /** @var resource|null */
+            public $context;
+
+            public function rename(): bool
+            {
+                return false;
+            }
+        };
+        stream_wrapper_register('psr7-upload', get_class($wrapper));
+        $uploadedFile = new UploadedFile('psr7-upload://host/from', 0, UPLOAD_ERR_OK);
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Uploaded file could not be moved to psr7-upload://***@host/to?versionId=1');
+
+        try {
+            $uploadedFile->moveTo('psr7-upload://user:pass@host/to?versionId=1');
+        } finally {
+            stream_wrapper_unregister('psr7-upload');
+        }
+    }
+
     public function testMoveToCopiesNonSeekableStreamBackedUploadFromCurrentPosition(): void
     {
         $stream = new NoSeekStream(\GuzzleHttp\Psr7\Utils::streamFor('Foo bar!'));
