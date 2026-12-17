@@ -31,6 +31,7 @@ class Request implements RequestInterface
      */
     public function __construct(
         string $method,
+        #[\SensitiveParameter]
         $uri,
         array $headers = [],
         $body = null,

@@ -72,6 +72,7 @@ final class HttpFactory implements RequestFactoryInterface, ResponseFactoryInter
 
     public function createServerRequest(
         string $method,
+        #[\SensitiveParameter]
         $uri,
         #[\SensitiveParameter]
         array $serverParams = []
@@ -99,13 +100,18 @@ final class HttpFactory implements RequestFactoryInterface, ResponseFactoryInter
         return new Response($code, [], null, '1.1', $reasonPhrase);
     }
 
-    public function createRequest(string $method, $uri): RequestInterface
-    {
+    public function createRequest(
+        string $method,
+        #[\SensitiveParameter]
+        $uri
+    ): RequestInterface {
         return new Request($method, $uri);
     }
 
-    public function createUri(string $uri = ''): UriInterface
-    {
+    public function createUri(
+        #[\SensitiveParameter]
+        string $uri = ''
+    ): UriInterface {
         return new Uri($uri);
     }
 }

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Redact URL userinfo in `Utils::tryFopen()` and `UploadedFile::moveTo()` exception messages
+- Hide request and factory URI arguments in stack traces on PHP 8.2+
 
 ## 3.6.2 - 2026-12-15
 
