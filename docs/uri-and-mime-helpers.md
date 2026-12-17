@@ -33,6 +33,22 @@ and port with optional userinfo, after any leading `//`. One that starts with
 A URI that does not parse has no trustworthy authority boundary, so everything
 between any scheme and its last `@` is redacted as a safe-side fallback.
 
+## `GuzzleHttp\Psr7\UriRedactor::redactUserInfoInFilename`
+
+`public static function redactUserInfoInFilename(string $subject, string $filename): string`
+
+Redacts the userinfo of a stream filename wherever it appears in a subject
+string, including as PHP prints the filename in its own messages, where it is
+masked only up to the first `@`.
+
+A filename carries userinfo when it starts with a scheme of two or more
+characters, `://`, and a non-empty authority. Any other filename leaves the
+subject unchanged. This errs on the side of masking: a relative path that
+follows a scheme and `://` is read as an authority, a filename that does not
+parse is redacted from its scheme to its last `@`, and the userinfo is replaced
+everywhere in the subject, not only in the authority. A URL nested in the
+filename of another wrapper, such as a `php://filter` resource, is not redacted.
+
 ## `GuzzleHttp\Psr7\UriRedactor::redactUriForMessage`
 
 `public static function redactUriForMessage(UriInterface $uri): string`

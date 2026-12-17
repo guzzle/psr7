@@ -187,6 +187,96 @@ class UriRedactorTest extends TestCase
     }
 
     /**
+     * @dataProvider redactUserInfoInFilenameProvider
+     */
+    public function testRedactUserInfoInFilename(string $expected, string $subject, string $filename): void
+    {
+        self::assertSame($expected, Psr7\UriRedactor::redactUserInfoInFilename($subject, $filename));
+    }
+
+    public static function redactUserInfoInFilenameProvider(): iterable
+    {
+        yield 'url' => [
+            'ftp://***@localhost/file',
+            'ftp://user:pass@localhost/file',
+            'ftp://user:pass@localhost/file',
+        ];
+        yield 'url embedded in an error' => [
+            'Unable to copy /tmp/a@b to ftp://***@localhost/file',
+            'Unable to copy /tmp/a@b to ftp://user:pass@localhost/file',
+            'ftp://user:pass@localhost/file',
+        ];
+        yield 'username only' => [
+            'ftp://***@localhost/file',
+            'ftp://token@localhost/file',
+            'ftp://token@localhost/file',
+        ];
+        yield 'raw at sign in credentials' => [
+            'ftp://***@localhost/file',
+            'ftp://user:p@ss@localhost/file',
+            'ftp://user:p@ss@localhost/file',
+        ];
+        yield 'url as php masks it' => [
+            'fopen(ftp://***@localhost/file)',
+            'fopen(ftp://...@localhost/file)',
+            'ftp://user:pass@localhost/file',
+        ];
+        yield 'short userinfo as php masks it' => [
+            'fopen(ftp://***@localhost/file)',
+            'fopen(ftp://..@localhost/file)',
+            'ftp://ab@localhost/file',
+        ];
+        yield 'raw at sign in credentials as php masks it' => [
+            'fopen(ftp://***@localhost/file)',
+            'fopen(ftp://...@ss@localhost/file)',
+            'ftp://user:p@ss@localhost/file',
+        ];
+        yield 'uppercase scheme' => [
+            'FTP://***@localhost/file',
+            'FTP://user:pass@localhost/file',
+            'FTP://user:pass@localhost/file',
+        ];
+        yield 'scheme with punctuation' => [
+            'ssh2.sftp://***@localhost/file',
+            'ssh2.sftp://user:pass@localhost/file',
+            'ssh2.sftp://user:pass@localhost/file',
+        ];
+        yield 'query and fragment' => [
+            's3://***@bucket/key?versionId=1#entry',
+            's3://key:secret@bucket/key?versionId=1#entry',
+            's3://key:secret@bucket/key?versionId=1#entry',
+        ];
+        yield 'at sign only past the authority' => [
+            'Unable to open s3://bucket/a@b?c=d@e#f@g',
+            'Unable to open s3://bucket/a@b?c=d@e#f@g',
+            's3://bucket/a@b?c=d@e#f@g',
+        ];
+        yield 'empty authority' => ['s3://?c=d@e', 's3://?c=d@e', 's3://?c=d@e'];
+        yield 'authority that does not parse' => [
+            'ftp://***@b',
+            'ftp://localhost:99999999/a@b',
+            'ftp://localhost:99999999/a@b',
+        ];
+        yield 'absolute path' => ['/tmp/a@b?c#d', '/tmp/a@b?c#d', '/tmp/a@b?c#d'];
+        yield 'relative path' => ['Unable to open a@b.txt', 'Unable to open a@b.txt', 'a@b.txt'];
+        yield 'relative path before a scheme' => ['a@b/cd://e', 'a@b/cd://e', 'a@b/cd://e'];
+        yield 'windows path' => ['C:\\dir\\a@b.txt', 'C:\\dir\\a@b.txt', 'C:\\dir\\a@b.txt'];
+        yield 'windows path with forward slashes' => ['C://a@b.txt', 'C://a@b.txt', 'C://a@b.txt'];
+        yield 'file url' => ['file:///a@b?c#d', 'file:///a@b?c#d', 'file:///a@b?c#d'];
+        yield 'local path after a scheme' => [
+            'zip:///a@b.zip#entry',
+            'zip:///a@b.zip#entry',
+            'zip:///a@b.zip#entry',
+        ];
+        yield 'php filter' => [
+            'php://filter/read=string.rot13/resource=a@b.txt',
+            'php://filter/read=string.rot13/resource=a@b.txt',
+            'php://filter/read=string.rot13/resource=a@b.txt',
+        ];
+        yield 'data uri' => ['data:text/plain,a@b', 'data:text/plain,a@b', 'data:text/plain,a@b'];
+    }
+
+    /**
      * @dataProvider redactUriForMessageProvider
      */
     public function testRedactUriForMessage(string $expected, string $uri): void
