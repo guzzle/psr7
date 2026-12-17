@@ -15,6 +15,10 @@ instead; it already depends on this package.
 composer require guzzlehttp/psr7
 ```
 
+This package does not support PHP's deprecated `mbstring.func_overload` setting,
+which replaces the string functions it uses to handle bytes with multibyte
+versions.
+
 ## Version Guidance
 
 | Version | Status       | PHP Version  |
