@@ -20,6 +20,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dropped support for PHP 7
 - Removed `Utils::redact` methods in favor of `UriRedactor`
 
+## 3.7.0 - 2026-12-17
+
+### Added
+
+- Add `UriRedactor::redactUserInfoInFilename()` to redact the userinfo of a stream filename within text
+
+### Changed
+
+- Redact URL userinfo in `Utils::tryFopen()` and `UploadedFile::moveTo()` exception messages
+- Hide request and factory URI arguments in stack traces on PHP 8.2+
+
 ## 3.6.2 - 2026-12-15
 
 ### Fixed

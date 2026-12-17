@@ -629,9 +629,110 @@ class UtilsTest extends TestCase
     public function testTryFopenEscapesFilenameInException(): void
     {
         $this->expectException(\RuntimeException::class);
-        $this->expectExceptionMessage('Unable to open /path/to/does\\x0Anot-exist using mode r');
+        // PHP 8.6 names the file only when error_include_args is on.
+        $this->expectExceptionMessage('Unable to open /path/to/does\\x0Anot-exist using mode r: fopen('.(PHP_VERSION_ID < 80600 ? '/path/to/does\\x0Anot-exist): ' : ''));
 
         Psr7\Utils::tryFopen("/path/to/does\nnot-exist", 'r');
+    }
+
+    public function testTryFopenEscapesModeInException(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Unable to open /path/to/does/not/exist using mode r\\x0A: ');
+
+        Psr7\Utils::tryFopen('/path/to/does/not/exist', "r\n");
+    }
+
+    /**
+     * @dataProvider userInfoFilenameProvider
+     */
+    public function testTryFopenRedactsUserInfoInException(string $expected, string $filename): void
+    {
+        $wrapper = new class {
+            /** @var resource|null */
+            public $context;
+
+            public function stream_open(): bool
+            {
+                return false;
+            }
+        };
+        stream_wrapper_register('psr7-failing', get_class($wrapper));
+
+        try {
+            Psr7\Utils::tryFopen($filename, 'r');
+            self::fail('Expected RuntimeException was not thrown.');
+        } catch (\RuntimeException $e) {
+            // PHP 8.6 names the file only when error_include_args is on.
+            self::assertStringStartsWith(sprintf('Unable to open %s using mode r: fopen(', $expected).(PHP_VERSION_ID < 80600 ? $expected.'): ' : ''), $e->getMessage());
+        } finally {
+            stream_wrapper_unregister('psr7-failing');
+        }
+    }
+
+    public static function userInfoFilenameProvider(): iterable
+    {
+        yield 'password' => [
+            'psr7-failing://***@host/key?versionId=1#entry',
+            'psr7-failing://user:pass@host/key?versionId=1#entry',
+        ];
+        yield 'raw at sign in password' => [
+            'psr7-failing://***@host/key',
+            'psr7-failing://user:p@ss@host/key',
+        ];
+        yield 'raw at sign and control byte in password' => [
+            'psr7-failing://***@host/key',
+            "psr7-failing://user:p@s\ns@host/key",
+        ];
+    }
+
+    public function testTryFopenRedactsUserInfoInEmbeddedExceptionMessage(): void
+    {
+        $wrapper = new class {
+            /** @var resource|null */
+            public $context;
+
+            public function stream_open(string $path): bool
+            {
+                throw new \RuntimeException('Access denied for '.$path);
+            }
+        };
+        stream_wrapper_register('psr7-throwing', get_class($wrapper));
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Unable to open psr7-throwing://***@host/key using mode r: Access denied for psr7-throwing://***@host/key');
+
+        try {
+            Psr7\Utils::tryFopen('psr7-throwing://user:pass@host/key', 'r');
+        } finally {
+            stream_wrapper_unregister('psr7-throwing');
+        }
+    }
+
+    public function testTryFopenPrefersExceptionOverWarningRaisedWhileOpening(): void
+    {
+        $wrapper = new class {
+            /** @var resource|null */
+            public $context;
+
+            public function stream_open(): bool
+            {
+                trigger_error('warning', E_USER_WARNING);
+
+                throw new \LogicException('exception');
+            }
+        };
+        stream_wrapper_register('psr7-throwing', get_class($wrapper));
+
+        try {
+            Psr7\Utils::tryFopen('psr7-throwing://host/key', 'r');
+            self::fail('Expected RuntimeException was not thrown.');
+        } catch (\RuntimeException $e) {
+            self::assertSame('Unable to open psr7-throwing://host/key using mode r: exception', $e->getMessage());
+            self::assertInstanceOf(\LogicException::class, $e->getPrevious());
+        } finally {
+            stream_wrapper_unregister('psr7-throwing');
+        }
     }
 
     public function testThrowsExceptionNotValueError(): void

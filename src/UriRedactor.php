@@ -55,6 +55,42 @@ final class UriRedactor
     }
 
     /**
+     * Redacts the userinfo of a stream filename wherever it appears in a
+     * subject string, including as PHP prints the filename in its own messages,
+     * where it is masked only up to the first "@".
+     *
+     * A filename carries userinfo when it starts with a scheme of two or more
+     * characters, "://", and a non-empty authority. Any other filename leaves
+     * the subject unchanged. This errs on the side of masking: a relative path
+     * that follows a scheme and "://" is read as an authority, a filename that
+     * does not parse is redacted from its scheme to its last "@", and the
+     * userinfo is replaced everywhere in the subject, not only in the authority.
+     * A URL nested in the filename of another wrapper, such as a "php://filter"
+     * resource, is not redacted.
+     *
+     * @param string $subject  Text that may embed the filename
+     * @param string $filename Filename whose userinfo is redacted in the text
+     */
+    public static function redactUserInfoInFilename(string $subject, string $filename): string
+    {
+        // PHP reads a one-letter scheme as a Windows drive letter.
+        if (\preg_match('%\A[A-Za-z0-9+.-]{2,}://[^/?#]%', $filename) === 0) {
+            return $subject;
+        }
+
+        $needle = self::needle($filename);
+
+        if ($needle === null) {
+            return $subject;
+        }
+
+        $at = (int) \strpos($needle, '@');
+
+        // PHP writes up to three dots over the userinfo before its first "@".
+        return \str_replace([$needle, \str_repeat('.', \min(3, $at)).\substr($needle, $at)], '***@', $subject);
+    }
+
+    /**
      * Returns the userinfo of a raw URI string with its "@", or null.
      */
     private static function needle(string $uri): ?string
