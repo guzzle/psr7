@@ -1,9 +1,9 @@
 # URI and MIME Helpers
 
-This page covers small helper methods for redacting URI user info, converting
-values into URI objects, and resolving MIME types from filenames or extensions.
-For URI resolution, normalization, and comparison helpers, see
-[URI Helpers](uri-helpers.md).
+This page covers small helper methods for redacting URI user info, query string
+values, and fragments, converting values into URI objects, and resolving MIME
+types from filenames or extensions. For URI resolution, normalization, and
+comparison helpers, see [URI Helpers](uri-helpers.md).
 
 ## `GuzzleHttp\Psr7\UriRedactor::redactUserInfo`
 
@@ -14,6 +14,28 @@ Redact the user info part of a URI.
 Returns the URI with the whole userinfo component replaced by `***` when one
 is present, so neither the username nor the password survives into logs and
 diagnostics. A URI without userinfo is returned unchanged.
+
+## `GuzzleHttp\Psr7\UriRedactor::redactQueryValues`
+
+`public static function redactQueryValues(UriInterface $uri, array $keys): UriInterface`
+
+Redact the values of the given query string keys of a URI.
+
+Every key-value pair whose key exactly matches one of the given keys has its
+value replaced by `***`, even when the value is empty. Query keys and given keys
+are both percent-decoded before they are compared, and a `+` is not read as a
+space. The pairs keep their order, a key without `=` is left as it is, and so is
+every other pair. A URI with no matching pair is returned unchanged.
+
+## `GuzzleHttp\Psr7\UriRedactor::redactFragment`
+
+`public static function redactFragment(UriInterface $uri): UriInterface`
+
+Redact the fragment of a URI.
+
+Returns the URI with the whole fragment replaced by `***` when one is present. A
+fragment has no structure that can be relied on, so it is redacted as a whole. A
+URI without a fragment is returned unchanged.
 
 ## `GuzzleHttp\Psr7\UriRedactor::redactUserInfoInString`
 

@@ -20,6 +20,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dropped support for PHP 7
 - Removed `Utils::redact` methods in favor of `UriRedactor`
 
+## 3.8.0 - 2026-12-25
+
+### Added
+
+- Add `UriRedactor::redactQueryValues()` to redact named query values of a URI
+- Add `UriRedactor::redactFragment()` to redact the fragment of a URI
+
 ## 3.7.0 - 2026-12-17
 
 ### Added

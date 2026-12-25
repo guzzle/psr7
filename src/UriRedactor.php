@@ -28,6 +28,53 @@ final class UriRedactor
     }
 
     /**
+     * Redact the values of the given query string keys of a URI.
+     *
+     * Every key-value pair whose key exactly matches one of the given keys has
+     * its value replaced by "***", even when the value is empty. Query keys and
+     * given keys are both percent-decoded before they are compared, and a "+"
+     * is not read as a space. The pairs keep their order, a key without "=" is
+     * left as it is, and so is every other pair. A URI with no matching pair is
+     * returned unchanged.
+     *
+     * @param UriInterface $uri  URI whose query string values are redacted
+     * @param string[]     $keys Query string keys whose values are redacted
+     */
+    public static function redactQueryValues(
+        #[\SensitiveParameter]
+        UriInterface $uri,
+        array $keys
+    ): UriInterface {
+        $query = $uri->getQuery();
+
+        $decodedKeys = \array_map(static function ($key): string {
+            return \rawurldecode((string) $key);
+        }, $keys);
+
+        $redacted = \implode('&', \array_map(static function (string $pair) use ($decodedKeys): string {
+            $parts = \explode('=', $pair, 2);
+
+            return isset($parts[1]) && \in_array(\rawurldecode($parts[0]), $decodedKeys, true) ? $parts[0].'=***' : $pair;
+        }, \explode('&', $query)));
+
+        return $redacted === $query ? $uri : $uri->withQuery($redacted);
+    }
+
+    /**
+     * Redact the fragment of a URI.
+     *
+     * Returns the URI with the whole fragment replaced by "***" when one is
+     * present. A fragment has no structure that can be relied on, so it is
+     * redacted as a whole. A URI without a fragment is returned unchanged.
+     */
+    public static function redactFragment(
+        #[\SensitiveParameter]
+        UriInterface $uri
+    ): UriInterface {
+        return $uri->getFragment() === '' ? $uri : $uri->withFragment('***');
+    }
+
+    /**
      * Redacts the userinfo of a raw URI string wherever it appears in a
      * subject string.
      *
