@@ -42,6 +42,108 @@ class UriRedactorTest extends TestCase
     }
 
     /**
+     * @dataProvider redactQueryValuesProvider
+     */
+    public function testRedactQueryValues(string $expected, string $uri, array $keys): void
+    {
+        self::assertSame($expected, (string) Psr7\UriRedactor::redactQueryValues(new Psr7\Uri($uri), $keys));
+    }
+
+    public static function redactQueryValuesProvider(): iterable
+    {
+        yield 'one key' => [
+            'http://localhost/?api_token=***&page=2',
+            'http://localhost/?api_token=secret&page=2',
+            ['api_token'],
+        ];
+        yield 'several keys in order' => [
+            'https://example.com/callback?code=***&state=abc&signature=***',
+            'https://example.com/callback?code=secret&state=abc&signature=secret',
+            ['signature', 'code'],
+        ];
+        yield 'repeated key' => [
+            'http://localhost/?token=***&next=%2f&token=***',
+            'http://localhost/?token=one&next=%2f&token=two',
+            ['token'],
+        ];
+        yield 'percent-encoded key' => [
+            'http://localhost/?api%5Ftoken=***',
+            'http://localhost/?api%5Ftoken=secret',
+            ['api_token'],
+        ];
+        yield 'percent-encoded given key' => [
+            'http://localhost/?api_token=***',
+            'http://localhost/?api_token=secret',
+            ['api%5Ftoken'],
+        ];
+        yield 'literal plus is distinct from space' => [
+            'http://localhost/?a+b=***&a%20b=keep&a%2Bb=***',
+            'http://localhost/?a+b=one&a%20b=keep&a%2Bb=two',
+            ['a+b'],
+        ];
+        yield 'empty value' => [
+            'http://localhost/?api_token=***',
+            'http://localhost/?api_token=',
+            ['api_token'],
+        ];
+        yield 'key without value' => [
+            'http://localhost/?api_token',
+            'http://localhost/?api_token',
+            ['api_token'],
+        ];
+        yield 'exact match only' => [
+            'http://localhost/?api_token_id=5&Api_Token=x',
+            'http://localhost/?api_token_id=5&Api_Token=x',
+            ['api_token'],
+        ];
+        yield 'rest of the uri preserved' => [
+            'https://user:pass@example.com:8443/path?api_token=***#frag',
+            'https://user:pass@example.com:8443/path?api_token=secret#frag',
+            ['api_token'],
+        ];
+        yield 'already redacted' => [
+            'http://localhost/?api_token=***',
+            'http://localhost/?api_token=***',
+            ['api_token'],
+        ];
+        yield 'no query' => [
+            'http://localhost/',
+            'http://localhost/',
+            ['api_token'],
+        ];
+    }
+
+    public function testRedactQueryValuesReturnsSameInstanceWithoutMatchingKey(): void
+    {
+        $uri = new Psr7\Uri('http://localhost/?page=2');
+
+        self::assertSame($uri, Psr7\UriRedactor::redactQueryValues($uri, ['api_token']));
+    }
+
+    /**
+     * @dataProvider redactFragmentProvider
+     */
+    public function testRedactFragment(string $expected, string $uri): void
+    {
+        self::assertSame($expected, (string) Psr7\UriRedactor::redactFragment(new Psr7\Uri($uri)));
+    }
+
+    public static function redactFragmentProvider(): iterable
+    {
+        yield 'fragment' => ['https://example.com/callback#***', 'https://example.com/callback#access_token=secret&token_type=bearer'];
+        yield 'rest of the uri preserved' => ['https://user:pass@example.com:8443/path?q=1#***', 'https://user:pass@example.com:8443/path?q=1#frag'];
+        yield 'already redacted' => ['http://localhost/#***', 'http://localhost/#***'];
+        yield 'no fragment' => ['http://localhost/?q=1', 'http://localhost/?q=1'];
+    }
+
+    public function testRedactFragmentReturnsSameInstanceWithoutFragment(): void
+    {
+        $uri = new Psr7\Uri('http://localhost/');
+
+        self::assertSame($uri, Psr7\UriRedactor::redactFragment($uri));
+    }
+
+    /**
      * @dataProvider redactUserInfoInStringProvider
      */
     public function testRedactUserInfoInString(string $expected, string $subject, string $uri): void
