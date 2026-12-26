@@ -289,12 +289,6 @@ parameters:
 			path: src/LimitStream.php
 
 		-
-			message: '#^PHPDoc tag @var with type array\<array\> is not subtype of native type list\<array\<string\>\>\.$#'
-			identifier: varTag.nativeType
-			count: 1
-			path: src/Message.php
-
-		-
 			message: '#^Variable \$headerLines in PHPDoc tag @var does not match assigned variable \$count\.$#'
 			identifier: varTag.differentVariable
 			count: 1
@@ -403,12 +397,6 @@ parameters:
 			path: src/Request.php
 
 		-
-			message: '#^Result of \|\| is always true\.$#'
-			identifier: booleanOr.alwaysTrue
-			count: 3
-			path: src/Request.php
-
-		-
 			message: '#^Strict comparison using \=\=\= between \*NEVER\* and null will always evaluate to false\.$#'
 			identifier: identical.alwaysFalse
 			count: 3
@@ -439,12 +427,6 @@ parameters:
 			path: src/Response.php
 
 		-
-			message: '#^Result of \|\| is always true\.$#'
-			identifier: booleanOr.alwaysTrue
-			count: 3
-			path: src/Response.php
-
-		-
 			message: '#^Strict comparison using \!\=\= between false and false will always evaluate to false\.$#'
 			identifier: notIdentical.alwaysFalse
 			count: 1
@@ -455,12 +437,6 @@ parameters:
 			identifier: identical.alwaysFalse
 			count: 3
 			path: src/Response.php
-
-		-
-			message: '#^Argument of an invalid type null supplied for foreach, only iterables are supported\.$#'
-			identifier: foreach.nonIterable
-			count: 1
-			path: src/ServerRequest.php
 
 		-
 			message: '#^Call to function is_object\(\) with object will always evaluate to true\.$#'
@@ -579,17 +555,5 @@ parameters:
 		-
 			message: '#^Unreachable statement \- code above always terminates\.$#'
 			identifier: deadCode.unreachable
-			count: 1
-			path: src/Utils.php
-
-		-
-			message: '#^Variable \$contents might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: src/Utils.php
-
-		-
-			message: '#^Variable \$handle might not be defined\.$#'
-			identifier: variable.undefined
 			count: 1
 			path: src/Utils.php
