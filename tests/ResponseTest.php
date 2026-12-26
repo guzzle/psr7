@@ -127,6 +127,12 @@ class ResponseTest extends TestCase
         self::assertSame('1000', $r->getProtocolVersion());
     }
 
+    public function testWithNonStringProtocolVersion(): void
+    {
+        $r = (new Response(200, [], null, '1.0'))->withProtocolVersion(1.1);
+        self::assertSame('1.1', $r->getProtocolVersion());
+    }
+
     /**
      * @dataProvider startLineSeparatorProvider
      */
