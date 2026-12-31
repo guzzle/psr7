@@ -59,6 +59,14 @@ class QueryTest extends TestCase
         self::assertSame($output, $result);
     }
 
+    public function testIgnoresEmptySegments(): void
+    {
+        self::assertSame([], Psr7\Query::parse('&'));
+        self::assertSame(['a' => '1', 'b' => '2'], Psr7\Query::parse('&a=1&&b=2&'));
+        // A pair with an empty key is not an empty segment.
+        self::assertSame(['' => 'v'], Psr7\Query::parse('=v'));
+    }
+
     public function testDoesNotDecode(): void
     {
         $str = 'foo%20=bar';
