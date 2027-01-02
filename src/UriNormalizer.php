@@ -128,7 +128,8 @@ final class UriNormalizer
      *
      * However, the order of parameters in a URI may be significant (this is not
      * defined by the standard). So this normalization is not safe and may
-     * change the semantics of the URI.
+     * change the semantics of the URI. Empty segments between `&` separators
+     * are removed.
      *
      * Example: ?lang=en&article=fred → ?article=fred&lang=en
      *
@@ -235,7 +236,9 @@ final class UriNormalizer
         }
 
         if ($flags & self::SORT_QUERY_PARAMETERS && $uri->getQuery() !== '') {
-            $queryKeyValues = explode('&', $uri->getQuery());
+            $queryKeyValues = array_filter(explode('&', $uri->getQuery()), static function (string $part): bool {
+                return $part !== '';
+            });
             sort($queryKeyValues);
             $uri = $uri->withQuery(implode('&', $queryKeyValues));
         }

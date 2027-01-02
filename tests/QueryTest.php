@@ -38,6 +38,9 @@ class QueryTest extends TestCase
             ['0', ['0' => null]],
             // Sets the value to an empty string when "=" is present
             ['0=', ['0' => '']],
+            // Preserves empty keys
+            ['=', ['' => '']],
+            ['=v&a=1', ['' => 'v', 'a' => '1']],
             // Preserves falsey keys
             ['var=0', ['var' => '0']],
             ['a[b][c]=1&a[b][c]=2', ['a[b][c]' => ['1', '2']]],
@@ -54,6 +57,26 @@ class QueryTest extends TestCase
      * @dataProvider parseQueryProvider
      */
     public function testParsesQueries(string $input, array $output): void
+    {
+        $result = Psr7\Query::parse($input);
+        self::assertSame($output, $result);
+    }
+
+    public static function emptySegmentProvider(): array
+    {
+        return [
+            ['&', []],
+            ['&&', []],
+            ['a=1&&b=2', ['a' => '1', 'b' => '2']],
+            ['&a=1&b=2', ['a' => '1', 'b' => '2']],
+            ['a=1&b=2&', ['a' => '1', 'b' => '2']],
+        ];
+    }
+
+    /**
+     * @dataProvider emptySegmentProvider
+     */
+    public function testIgnoresEmptySegments(string $input, array $output): void
     {
         $result = Psr7\Query::parse($input);
         self::assertSame($output, $result);

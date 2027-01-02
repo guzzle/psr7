@@ -468,7 +468,7 @@ The following normalizations are available:
     Sort query parameters with their values in alphabetical order. However, the
     order of parameters in a URI may be significant (this is not defined by the
     standard). So this normalization is not safe and may change the semantics of
-    the URI.
+    the URI. Empty segments between `&` separators are removed.
 
     Example: `?lang=en&article=fred` → `?article=fred&lang=en`
 

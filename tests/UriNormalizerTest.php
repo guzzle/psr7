@@ -522,6 +522,15 @@ class UriNormalizerTest extends TestCase
         self::assertSame('?a&a=a&a=b&a=c&a=d&b=a&b=b&b=c', (string) $normalizedUri);
     }
 
+    public function testSortQueryParametersRemovesEmptySegments(): void
+    {
+        $uri = new Uri('?b=2&&a=1&');
+        $normalizedUri = UriNormalizer::normalize($uri, UriNormalizer::SORT_QUERY_PARAMETERS);
+
+        self::assertInstanceOf(UriInterface::class, $normalizedUri);
+        self::assertSame('?a=1&b=2', (string) $normalizedUri);
+    }
+
     public function testCanonicalizeIpv6Host(): void
     {
         $uri = $this->createMock(UriInterface::class);

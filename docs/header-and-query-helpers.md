@@ -35,8 +35,9 @@ such as `user-agent` or `set-cookie`.
 Parse a query string into an associative array.
 
 If multiple values are found for the same key, the value of that key-value pair
-becomes an array. This function does not parse nested PHP style arrays into an
-associative array. For example, `foo[a]=1&foo[b]=2` will be parsed into
+becomes an array. Empty segments between `&` separators are ignored. This
+function does not parse nested PHP style arrays into an associative array. For
+example, `foo[a]=1&foo[b]=2` will be parsed into
 `['foo[a]' => '1', 'foo[b]' => '2']`.
 
 ## `GuzzleHttp\Psr7\Query::build`

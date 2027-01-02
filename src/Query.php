@@ -14,9 +14,10 @@ final class Query
      * Parse a query string into an associative array.
      *
      * If multiple values are found for the same key, the value of that
-     * key-value pair becomes an array. This function does not parse nested PHP
-     * style arrays into an associative array. For example, `foo[a]=1&foo[b]=2`
-     * will be parsed into `['foo[a]' => '1', 'foo[b]' => '2']`.
+     * key-value pair becomes an array. Empty segments between `&` separators
+     * are ignored. This function does not parse nested PHP style arrays into an
+     * associative array. For example, `foo[a]=1&foo[b]=2` will be parsed into
+     * `['foo[a]' => '1', 'foo[b]' => '2']`.
      *
      * @param string   $str         Query string to parse
      * @param int|bool $urlEncoding How the query string is encoded
@@ -48,6 +49,10 @@ final class Query
         }
 
         foreach (explode('&', $str) as $kvp) {
+            if ($kvp === '') {
+                continue;
+            }
+
             $parts = explode('=', $kvp, 2);
             $key = $decoder($parts[0]);
             $value = isset($parts[1]) ? $decoder($parts[1]) : null;
