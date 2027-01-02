@@ -74,6 +74,32 @@ This applies wherever a string is parsed as a URI, such as `Utils::uriFor()`,
 `Idna::uriFor()`, and `new Request('CONNECT', 'example.com:443')`, which becomes
 `new Request('CONNECT', '//example.com:443')`.
 
+#### Empty Query Segments
+
+`Query::parse()` now ignores empty segments between `&` separators, such as the
+one in `a=1&&b=2` or the one after a trailing `&`. In 3.x, each empty segment
+was returned as an empty key with a `null` value. A pair with an empty key and
+an `=`, such as `=value`, is still returned.
+
+```php
+$params = Query::parse('a=1&&b=2');
+
+// 3.x
+// ['a' => '1', '' => null, 'b' => '2']
+
+// 4.0
+// ['a' => '1', 'b' => '2']
+```
+
+Passing the result to `Query::build()` therefore no longer reproduces the empty
+segments of the original query string.
+
+`UriNormalizer::SORT_QUERY_PARAMETERS` now removes empty segments too, so
+`?b=2&&a=1` is normalized to `?a=1&b=2`. In 3.x, it was normalized to
+`?&a=1&b=2`. `Uri::withQueryValue()`, `Uri::withQueryValues()`,
+`Uri::withoutQueryValue()`, and `UriRedactor::redactQueryValues()` still keep
+the empty segments of the query string they are given.
+
 #### InflateStream Size
 
 `InflateStream::getSize()` now returns `null`, because the size of the inflated
